@@ -4,159 +4,187 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GMC</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-html, body {
-  height: 100%;
-  overflow: hidden;
-  background: #06060a;
-  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+:root{
+  --bg:#0F1014;
+  --card:#171920;
+  --border:#272A34;
+  --text:#E2E4EB;
+  --muted:#8A8F9E;
+  --accent:#8C78FF;
+  --highlight:#F72585;
+  --glow:rgba(140,120,255,0.18);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter','Noto Sans SC','PingFang SC',system-ui,sans-serif;
+  line-height:1.6;
+  overflow-x:hidden;
+  transition:background .4s ease,color .4s ease;
+}
+body.light{
+  --bg:#F4F5F8;--card:#FFFFFF;--border:#E2E5EC;--text:#1A1C22;--muted:#6B7080;
+  --glow:rgba(120,100,255,0.25);
 }
 
-/* ========== 粒子画布 ========== */
-#particles {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
+/* ===== 粒子画布 ===== */
+#particles{position:fixed;inset:0;z-index:0;pointer-events:none}
 
-/* ========== 鼠标光晕 ========== */
-#glow {
-  position: fixed;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 1;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle,
-    rgba(120, 100, 255, 0.12) 0%,
-    rgba(80, 60, 180, 0.06) 30%,
+/* ===== 鼠标光晕（沿用你的紫色径向光晕） ===== */
+#glow{
+  position:fixed;width:600px;height:600px;border-radius:50%;
+  pointer-events:none;z-index:1;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,
+    rgba(120,100,255,0.12) 0%,
+    rgba(80,60,180,0.06) 30%,
     transparent 70%);
-  transition: opacity 0.4s;
-  opacity: 0;
+  transition:opacity .4s;opacity:0;
 }
 
-/* ========== 入场封面 ========== */
-#cover {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: #06060a;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: opacity 1.2s ease, visibility 1.2s;
+/* ===== 入场封面 ===== */
+#cover{
+  position:fixed;inset:0;z-index:100;background:#06060a;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:opacity 1.2s ease,visibility 1.2s;gap:1.2rem;padding:2rem;
+}
+#cover.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.cover-title{
+  font-size:clamp(2rem,6vw,4rem);font-weight:200;letter-spacing:0.4em;
+  color:#d0d0e0;text-shadow:0 0 40px rgba(120,100,255,0.35);
+  animation:breathe 4s ease-in-out infinite;
+}
+.cover-sub{font-size:0.95rem;letter-spacing:0.3em;color:#6b6b85}
+.cover-hint{
+  margin-top:2.5rem;font-size:0.85rem;letter-spacing:0.3em;color:#5a5a70;
+  animation:pulseHint 2.5s ease-in-out infinite;
+}
+@keyframes breathe{
+  0%,100%{text-shadow:0 0 40px rgba(120,100,255,0.25)}
+  50%{text-shadow:0 0 70px rgba(120,100,255,0.55)}
+}
+@keyframes pulseHint{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ===== 顶部噪点 ===== */
+body::after{
+  content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-#cover.hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+.container{max-width:1200px;margin:0 auto;padding:0 24px;position:relative;z-index:2}
+
+/* ===== 音乐按钮 ===== */
+.music-btn{
+  position:fixed;bottom:28px;right:28px;z-index:50;width:48px;height:48px;
+  border-radius:50%;border:1px solid rgba(140,120,255,0.3);
+  background:rgba(12,12,22,0.7);color:#9a8cff;font-size:20px;cursor:pointer;
+  backdrop-filter:blur(10px);transition:all .35s;
+  display:flex;align-items:center;justify-content:center;
+}
+.music-btn:hover{border-color:#8c78ff;box-shadow:0 0 25px rgba(140,120,255,0.45);color:#c0b8ff}
+.music-btn.playing{border-color:rgba(140,120,255,0.6);animation:btnPulse 2.5s ease-in-out infinite}
+@keyframes btnPulse{
+  0%,100%{box-shadow:0 0 8px rgba(140,120,255,0.2)}
+  50%{box-shadow:0 0 28px rgba(140,120,255,0.6)}
 }
 
-.cover-title {
-  font-size: clamp(2rem, 6vw, 4rem);
-  font-weight: 200;
-  letter-spacing: 0.4em;
-  color: #d0d0e0;
-  text-shadow: 0 0 40px rgba(120, 100, 255, 0.35);
-  margin-bottom: 3rem;
-  animation: breathe 4s ease-in-out infinite;
+/* ===== 导航 ===== */
+nav{
+  position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);
+  background:rgba(15,16,20,0.55);border-bottom:1px solid var(--border);transition:background .4s;
 }
-
-.cover-hint {
-  font-size: 0.85rem;
-  letter-spacing: 0.3em;
-  color: #5a5a70;
-  animation: pulseHint 2.5s ease-in-out infinite;
+body.light nav{background:rgba(244,245,248,0.6)}
+.nav-inner{max-width:1200px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:700;letter-spacing:.5px}
+.logo span{color:var(--accent)}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;transition:color .2s}
+.nav-links a:hover{color:var(--accent)}
+.theme-toggle{
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;
 }
+.theme-toggle:hover{border-color:var(--accent)}
 
-@keyframes breathe {
-  0%, 100% { text-shadow: 0 0 40px rgba(120,100,255,0.25); }
-  50%      { text-shadow: 0 0 70px rgba(120,100,255,0.55); }
+/* ===== Hero ===== */
+.hero{min-height:calc(100vh - 62px);display:flex;align-items:center;gap:56px;padding:80px 0}
+.hero-text{flex:1}
+.hero-tag{color:var(--accent);font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px}
+.hero h1{font-size:clamp(36px,6vw,60px);font-weight:700;line-height:1.15;margin-bottom:20px}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,#8C78FF,#F72585);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:440px;margin-bottom:32px}
+.btn-row{display:flex;gap:16px;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 26px;border-radius:10px;text-decoration:none;font-size:14px;border:1px solid var(--border);transition:.25s}
+.btn-primary{background:var(--accent);color:#0B0D10;border-color:transparent;font-weight:600}
+.btn-primary:hover{box-shadow:0 0 22px var(--glow)}
+.btn-ghost{color:var(--text)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.hero-visual{flex:1;position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;border:1px solid var(--border)}
+.hero-visual .placeholder{width:100%;height:100%;background:linear-gradient(135deg,#1b1e2a 0%,#2a1b3d 50%,#1a1433 100%);display:flex;align-items:center;justify-content:center;position:relative}
+body.light .hero-visual .placeholder{background:linear-gradient(135deg,#dfe9f5,#ece2f5,#e6e0f3)}
+.hero-visual .orb{position:absolute;border-radius:50%;filter:blur(30px);opacity:.6}
+.orb-1{width:180px;height:180px;background:#8C78FF;top:20%;left:15%}
+.orb-2{width:140px;height:140px;background:#F72585;bottom:15%;right:18%}
+.hero-visual .label{position:relative;color:var(--muted);font-size:13px;letter-spacing:1px}
+
+/* ===== 通用区块 ===== */
+section{padding:90px 0}
+.section-title{font-size:28px;font-weight:700;margin-bottom:14px}
+.section-sub{color:var(--muted);max-width:520px;margin-bottom:44px}
+
+/* About */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.about-text p{color:var(--muted);margin-bottom:16px}
+.about-figure{aspect-ratio:1;border-radius:20px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+
+/* Works */
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+.filter-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);padding:8px 18px;border-radius:20px;font-size:13px;cursor:pointer;transition:.2s}
+.filter-btn.active,.filter-btn:hover{color:var(--accent);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .3s,box-shadow .3s,border-color .3s;cursor:pointer}
+.card:hover{transform:translateY(-6px);box-shadow:0 0 24px var(--glow);border-color:var(--accent)}
+.card-thumb{aspect-ratio:4/3;position:relative;overflow:hidden}
+.card-thumb .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);font-size:13px}
+.ph-1{background:linear-gradient(135deg,#1f2540,#3a1d55)}
+.ph-2{background:linear-gradient(135deg,#172133,#2d3f6b)}
+.ph-3{background:linear-gradient(135deg,#3a1530,#7a1f4d)}
+.ph-4{background:linear-gradient(135deg,#1a2f25,#2d5f4a)}
+.ph-5{background:linear-gradient(135deg,#2b2238,#5a3d7a)}
+.ph-6{background:linear-gradient(135deg,#152438,#1d4a6b)}
+.card-info{padding:18px 20px}
+.card-info h3{font-size:16px;margin-bottom:6px}
+.card-info span{color:var(--muted);font-size:12px}
+
+/* Skills */
+.skills-row{display:flex;flex-wrap:wrap;gap:14px}
+.skill{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:14px 22px;color:var(--muted);font-size:14px;transition:.2s}
+.skill:hover{color:var(--accent);border-color:var(--accent)}
+
+/* Contact */
+.contact{text-align:center}
+.contact h2{font-size:32px;margin-bottom:16px}
+.contact p{color:var(--muted);margin-bottom:32px}
+.socials{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.socials a{color:var(--muted);text-decoration:none;font-size:14px;transition:color .2s}
+.socials a:hover{color:var(--accent)}
+footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+
+/* 滚动入场 */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:900px){
+  .hero{flex-direction:column;gap:32px;padding:48px 0}
+  .about-grid{grid-template-columns:1fr}
+  .grid{grid-template-columns:repeat(2,1fr)}
 }
-
-@keyframes pulseHint {
-  0%, 100% { opacity: 0.4; }
-  50%      { opacity: 1; }
-}
-
-/* ========== 主内容 ========== */
-.hero {
-  position: relative;
-  z-index: 10;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 2rem;
-}
-
-.hero h1 {
-  font-size: clamp(2.2rem, 7vw, 5.5rem);
-  font-weight: 200;
-  letter-spacing: 0.25em;
-  color: #e8e8f0;
-  text-shadow: 0 0 50px rgba(130, 110, 255, 0.4),
-               0 0 120px rgba(80, 60, 200, 0.2);
-  margin-bottom: 1.5rem;
-}
-
-.hero p {
-  font-size: 0.9rem;
-  letter-spacing: 0.25em;
-  color: #6b6b80;
-  line-height: 2;
-}
-
-/* ========== 音乐按钮 ========== */
-.music-btn {
-  position: fixed;
-  top: 28px;
-  right: 28px;
-  z-index: 50;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 1px solid rgba(140, 120, 255, 0.3);
-  background: rgba(12, 12, 22, 0.7);
-  color: #9a8cff;
-  font-size: 20px;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  transition: all 0.35s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.music-btn:hover {
-  border-color: #8c78ff;
-  box-shadow: 0 0 25px rgba(140, 120, 255, 0.45);
-  color: #c0b8ff;
-}
-
-.music-btn.playing {
-  border-color: rgba(140, 120, 255, 0.6);
-  animation: btnPulse 2.5s ease-in-out infinite;
-}
-
-@keyframes btnPulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(140,120,255,0.2); }
-  50%      { box-shadow: 0 0 28px rgba(140,120,255,0.6); }
-}
-
-/* 音乐按钮在封面期间隐藏 */
-#cover:not(.hidden) ~ .music-btn {
-  opacity: 0;
-  pointer-events: none;
+@media(max-width:600px){
+  .grid{grid-template-columns:1fr}
+  .nav-links a:not(.theme-toggle){display:none}
 }
 </style>
 </head>
@@ -167,63 +195,175 @@ html, body {
 
 <!-- 鼠标光晕 -->
 <div id="glow"></div>
-  
-<!-- 背景音乐 -->
-<audio id="bgm" loop preload="auto">
-  <source src="music/bgm.mp3" type="audio/mpeg">
+
+<!-- 背景音乐：把你的 mp3 放到 music/bgm.mp3 -->
+<audio id="bgm1" loop preload="auto">
+  <source src="Music/海底.mp3" type="audio/mpeg">
+</audio>
+<audio id="bgm2" loop preload="auto">
+  <source src="Music/她曾活过啊.mp3" type="audio/mpeg">
 </audio>
 
 <!-- 音乐开关 -->
 <button id="musicBtn" class="music-btn" title="播放 / 暂停">♪</button>
 
-<!-- 主内容 -->
-<main class="hero">
-  <h1>要山要海要自由</h1>
-  <p>不以物喜，不以己悲</p>
-  <p>保持安静，或让音乐流淌</p>
-</main>
+<!-- 入场封面 -->
+<div id="cover">
+  <h1 class="cover-title">要山要海要自由</h1>
+  <p class="cover-sub">不以物喜，不以己悲</p>
+  <p class="cover-sub">保持安静，或让音乐流淌</p>
+  <div class="cover-hint">点击进入</div>
+</div>
+
+<!-- ===== 以下为进入后的作品集内容 ===== -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">PORT<span>FOLIO</span></div>
+    <div class="nav-links">
+      <a href="#works">Works</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+      <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero container">
+  <div class="hero-text reveal">
+    <div class="hero-tag">PERSONAL INDEPENDENCE OF CONDUCT</div>
+    <h1>Hi, I am<em>  GMC</em><br>Solitary & Silent & Dust</h1>
+    <p>虚假的视觉工程师,实际上是一个喜欢做些没啥用程序的闲人,想寻求心灵的自由</p>
+    <div class="btn-row">
+      <a href="#works" class="btn btn-primary">浏览作品 →</a>
+      <a href="#contact" class="btn btn-ghost">联系我</a>
+    </div>
+  </div>
+  <div class="hero-visual reveal">
+    <img src="Image/MainCharacter.jpg" alt="Hero" style="width:100%;height:100%;object-fit:cover;display:block;">
+  </div>
+</header>
+
+<section id="about" class="container">
+  <div class="section-title reveal">About</div>
+  <div class="about-grid">
+    <div class="about-text reveal">
+      <p>一个有些中二,喜欢车,爱人但更爱己,有些中二，梦想是爬山,旅游</p>
+      <p>我喜欢克制的暗色语言：让背景退到幕后，把注意力留给作品里的材质、反光和氛围。常用工具包括 Blender、Cinema 4D、After Effects、Substance 与 Figma。</p>
+    </div>
+    <div class="about-figure reveal">[ Portrait Placeholder ]</div>
+  </div>
+</section>
+
+<section id="works" class="container">
+  <div class="section-title reveal">Works</div>
+  <p class="section-sub reveal">点击分类筛选作品类型，悬停卡片查看光晕效果。替换下方渐变占位图即可放入你的真实作品。</p>
+  <div class="filter-bar reveal">
+    <button class="filter-btn active" data-filter="all">全部</button>
+    <button class="filter-btn" data-filter="3d">3D Render</button>
+    <button class="filter-btn" data-filter="concept">Concept</button>
+    <button class="filter-btn" data-filter="motion">Motion</button>
+    <button class="filter-btn" data-filter="ui">UI</button>
+  </div>
+  <div class="grid" id="workGrid">
+    <div class="card reveal" data-cat="3d">
+      <div class="card-thumb"><div class="ph ph-1">3D / Render</div></div>
+      <div class="card-info"><h3>Neon Chamber</h3><span>3D Render · 2026</span></div>
+    </div>
+    <div class="card reveal" data-cat="concept">
+      <div class="card-thumb"><div class="ph ph-2">Concept Art</div></div>
+      <div class="card-info"><h3>Night City</h3><span>Concept · 2026</span></div>
+    </div>
+    <div class="card reveal" data-cat="motion">
+      <div class="card-thumb"><div class="ph ph-3">Motion</div></div>
+      <div class="card-info"><h3>Gradient Flow</h3><span>Motion / MG · 2025</span></div>
+    </div>
+    <div class="card reveal" data-cat="ui">
+      <div class="card-thumb"><div class="ph ph-4">UI Design</div></div>
+      <div class="card-info"><h3>Dashboard OS</h3><span>UI / Dark Mode · 2025</span></div>
+    </div>
+    <div class="card reveal" data-cat="3d">
+      <div class="card-thumb"><div class="ph ph-5">3D / Render</div></div>
+      <div class="card-info"><h3>Material Study</h3><span>3D Render · 2025</span></div>
+    </div>
+    <div class="card reveal" data-cat="concept">
+      <div class="card-thumb"><div class="ph ph-6">Concept Art</div></div>
+      <div class="card-info"><h3>Deep Space</h3><span>Concept · 2025</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="container">
+  <div class="section-title reveal">Skills & Tools</div>
+  <div class="skills-row reveal">
+    <div class="skill">Blender</div>
+    <div class="skill">Cinema 4D</div>
+    <div class="skill">After Effects</div>
+    <div class="skill">Substance Painter</div>
+    <div class="skill">Photoshop</div>
+    <div class="skill">Figma</div>
+    <div class="skill">WebGL</div>
+    <div class="skill">TouchDesigner</div>
+  </div>
+</section>
+
+<section id="contact" class="container contact">
+  <h2 class="reveal">Let's work together</h2>
+  <p class="reveal">有项目合作、自由职业或作品交流，欢迎通过以下方式找到我。</p>
+  <div class="socials reveal">
+    <a href="mailto:hello@example.com">Email</a>
+    <a href="#">ArtStation</a>
+    <a href="#">站酷</a>
+    <a href="#">Behance</a>
+    <a href="#">GitHub</a>
+  </div>
+</section>
+
+<footer>© 2026 GMC · Built with dark mode & particles.</footer>
 
 <script>
 (function () {
   // ============================================================
-  // 1. 入场封面 + 音乐控制
+  // 1. 入场封面 + 音乐控制（两首自动接力循环）
   // ============================================================
   const cover = document.getElementById('cover');
-  const audio = document.getElementById('bgm');
+  const audio1 = document.getElementById('bgm1');
+  const audio2 = document.getElementById('bgm2');
   const btn = document.getElementById('musicBtn');
-  let audioReady = false;
 
-  audio.volume = 0.45;
+  audio1.volume = 0.45;
+  audio2.volume = 0.45;
 
-  // 预加载音频
-  audio.addEventListener('canplaythrough', () => { audioReady = true; });
-  audio.load();
+  let current = audio1;
 
-  // 点击封面：进入 + 播放音乐
-  cover.addEventListener('click', () => {
-    cover.classList.add('hidden');
-    if (audioReady || audio.readyState >= 2) {
-      audio.play().then(() => {
-        btn.classList.add('playing');
-      }).catch(() => {
-        // 如果仍被拦截，静默失败，用户可手动点按钮
-      });
-    }
+  audio1.addEventListener('ended', () => {
+    current = audio2;
+    audio2.currentTime = 0;
+    audio2.play().then(() => btn.classList.add('playing')).catch(() => {});
   });
 
-  // 音乐按钮切换
+  audio2.addEventListener('ended', () => {
+    current = audio1;
+    audio1.currentTime = 0;
+    audio1.play().then(() => btn.classList.add('playing')).catch(() => {});
+  });
+
+  cover.addEventListener('click', () => {
+    cover.classList.add('hidden');
+    current.play().then(() => btn.classList.add('playing')).catch(() => {});
+  });
+
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (audio.paused) {
-      audio.play().then(() => btn.classList.add('playing')).catch(() => {});
+    if (current.paused) {
+      current.play().then(() => btn.classList.add('playing')).catch(() => {});
     } else {
-      audio.pause();
+      current.pause();
       btn.classList.remove('playing');
     }
   });
 
   // ============================================================
-  // 2. 粒子背景
+  // 2. 粒子背景（沿用你的效果：紫色粒子 + 鼠标排斥 + 连线 + 光晕）
   // ============================================================
   const canvas = document.getElementById('particles');
   const ctx = canvas.getContext('2d');
@@ -239,9 +379,7 @@ html, body {
   resize();
   window.addEventListener('resize', resize);
 
-  function Particle() {
-    this.reset();
-  }
+  function Particle() { this.reset(); }
 
   Particle.prototype.reset = function () {
     this.x = Math.random() * W;
@@ -250,15 +388,12 @@ html, body {
     this.speedX = (Math.random() - 0.5) * 0.25;
     this.speedY = (Math.random() - 0.5) * 0.25;
     this.opacity = Math.random() * 0.5 + 0.1;
-    // 粒子颜色：暗紫 / 暗蓝之间随机
-    const hue = 240 + Math.random() * 40; // 240-280
+    const hue = 240 + Math.random() * 40; // 240-280 暗紫/暗蓝
     const light = 50 + Math.random() * 30;
     this.color = `hsla(${hue}, 60%, ${light}%, `;
   };
 
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    particles.push(new Particle());
-  }
+  for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
 
   function drawParticles() {
     ctx.clearRect(0, 0, W, H);
@@ -304,7 +439,7 @@ html, body {
       }
     }
 
-    // 粒子之间的连线（可选，增加氛围）
+    // 粒子连线
     for (let i = 0; i < particles.length; i++) {
       for (let j = i + 1; j < particles.length; j++) {
         const a = particles[i], b = particles[j];
@@ -323,11 +458,10 @@ html, body {
 
     requestAnimationFrame(drawParticles);
   }
-
   drawParticles();
 
   // ============================================================
-  // 3. 鼠标光晕跟随
+  // 3. 鼠标光晕跟随（含触屏支持）
   // ============================================================
   const glow = document.getElementById('glow');
 
@@ -345,7 +479,6 @@ html, body {
     mouse.y = -9999;
   });
 
-  // 触屏设备：光晕跟随触摸
   document.addEventListener('touchmove', (e) => {
     const t = e.touches[0];
     mouse.x = t.clientX;
@@ -359,6 +492,40 @@ html, body {
     glow.style.opacity = '0';
     mouse.x = -9999;
     mouse.y = -9999;
+  });
+
+  // ============================================================
+  // 4. 滚动入场动画
+  // ============================================================
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('show'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // ============================================================
+  // 5. 作品分类筛选
+  // ============================================================
+  const btns = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('#workGrid .card');
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter;
+      cards.forEach(c => {
+        c.style.display = (f === 'all' || c.dataset.cat === f) ? '' : 'none';
+      });
+    });
+  });
+
+  // ============================================================
+  // 6. 明暗切换
+  // ============================================================
+  const toggle = document.getElementById('themeToggle');
+  toggle.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    const light = document.body.classList.contains('light');
+    toggle.textContent = light ? '☀️ Light' : '🌙 Dark';
   });
 })();
 </script>
