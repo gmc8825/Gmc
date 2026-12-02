@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MY DARK SPACE</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #06060a;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+
+/* ========== 粒子画布 ========== */
+#particles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ========== 鼠标光晕 ========== */
+#glow {
+  position: fixed;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle,
+    rgba(120, 100, 255, 0.12) 0%,
+    rgba(80, 60, 180, 0.06) 30%,
+    transparent 70%);
+  transition: opacity 0.4s;
+  opacity: 0;
+}
+
+/* ========== 入场封面 ========== */
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #06060a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 1.2s ease, visibility 1.2s;
+}
+
+#cover.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cover-title {
+  font-size: clamp(2rem, 6vw, 4rem);
+  font-weight: 200;
+  letter-spacing: 0.4em;
+  color: #d0d0e0;
+  text-shadow: 0 0 40px rgba(120, 100, 255, 0.35);
+  margin-bottom: 3rem;
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.cover-hint {
+  font-size: 0.85rem;
+  letter-spacing: 0.3em;
+  color: #5a5a70;
+  animation: pulseHint 2.5s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { text-shadow: 0 0 40px rgba(120,100,255,0.25); }
+  50%      { text-shadow: 0 0 70px rgba(120,100,255,0.55); }
+}
+
+@keyframes pulseHint {
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 1; }
+}
+
+/* ========== 主内容 ========== */
+.hero {
+  position: relative;
+  z-index: 10;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 7vw, 5.5rem);
+  font-weight: 200;
+  letter-spacing: 0.25em;
+  color: #e8e8f0;
+  text-shadow: 0 0 50px rgba(130, 110, 255, 0.4),
+               0 0 120px rgba(80, 60, 200, 0.2);
+  margin-bottom: 1.5rem;
+}
+
+.hero p {
+  font-size: 0.9rem;
+  letter-spacing: 0.25em;
+  color: #6b6b80;
+  line-height: 2;
+}
+
+/* ========== 音乐按钮 ========== */
+.music-btn {
+  position: fixed;
+  top: 28px;
+  right: 28px;
+  z-index: 50;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 120, 255, 0.3);
+  background: rgba(12, 12, 22, 0.7);
+  color: #9a8cff;
+  font-size: 20px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.35s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.music-btn:hover {
+  border-color: #8c78ff;
+  box-shadow: 0 0 25px rgba(140, 120, 255, 0.45);
+  color: #c0b8ff;
+}
+
+.music-btn.playing {
+  border-color: rgba(140, 120, 255, 0.6);
+  animation: btnPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes btnPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(140,120,255,0.2); }
+  50%      { box-shadow: 0 0 28px rgba(140,120,255,0.6); }
+}
+
+/* 音乐按钮在封面期间隐藏 */
+#cover:not(.hidden) ~ .music-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<!-- 粒子背景 -->
+<canvas id="particles"></canvas>
+
+<!-- 鼠标光晕 -->
+<div id="glow"></div>
+
+<!-- 入场封面 -->
+<div id="cover">
+  <div class="cover-title">ENTER</div>
+  <div class="cover-hint">点击进入</div>
+</div>
+
+<!-- 背景音乐 -->
+<audio id="bgm" loop preload="auto">
+  <source src="music/bgm.mp3" type="audio/mpeg">
+</audio>
+
+<!-- 音乐开关 -->
+<button id="musicBtn" class="music-btn" title="播放 / 暂停">♪</button>
+
+<!-- 主内容 -->
+<main class="hero">
+  <h1>MY SPACE</h1>
+  <p>这里是属于我的角落</p>
+  <p style="margin-top:0.5rem; font-size:0.75rem; color:#4a4a5a;">保持安静，或让音乐流淌</p>
+</main>
+
+<script>
+(function () {
+  // ============================================================
+  // 1. 入场封面 + 音乐控制
+  // ============================================================
+  const cover = document.getElementById('cover');
+  const audio = document.getElementById('bgm');
+  const btn = document.getElementById('musicBtn');
+  let audioReady = false;
+
+  audio.volume = 0.45;
+
+  // 预加载音频
+  audio.addEventListener('canplaythrough', () => { audioReady = true; });
+  audio.load();
+
+  // 点击封面：进入 + 播放音乐
+  cover.addEventListener('click', () => {
+    cover.classList.add('hidden');
+    if (audioReady || audio.readyState >= 2) {
+      audio.play().then(() => {
+        btn.classList.add('playing');
+      }).catch(() => {
+        // 如果仍被拦截，静默失败，用户可手动点按钮
+      });
+    }
+  });
+
+  // 音乐按钮切换
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (audio.paused) {
+      audio.play().then(() => btn.classList.add('playing')).catch(() => {});
+    } else {
+      audio.pause();
+      btn.classList.remove('playing');
+    }
+  });
+
+  // ============================================================
+  // 2. 粒子背景
+  // ============================================================
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  const particles = [];
+  const PARTICLE_COUNT = 168;
+  const mouse = { x: -9999, y: -9999 };
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function Particle() {
+    this.reset();
+  }
+
+  Particle.prototype.reset = function () {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.size = Math.random() * 1.8 + 0.4;
+    this.speedX = (Math.random() - 0.5) * 0.25;
+    this.speedY = (Math.random() - 0.5) * 0.25;
+    this.opacity = Math.random() * 0.5 + 0.1;
+    // 粒子颜色：暗紫 / 暗蓝之间随机
+    const hue = 240 + Math.random() * 40; // 240-280
+    const light = 50 + Math.random() * 30;
+    this.color = `hsla(${hue}, 60%, ${light}%, `;
+  };
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      // 鼠标排斥
+      const dx = p.x - mouse.x;
+      const dy = p.y - mouse.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 160 && dist > 0.1) {
+        const force = (160 - dist) / 160 * 0.6;
+        p.x += (dx / dist) * force;
+        p.y += (dy / dist) * force;
+      }
+
+      // 移动
+      p.x += p.speedX;
+      p.y += p.speedY;
+
+      // 边界环绕
+      if (p.x < -10) p.x = W + 10;
+      if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10;
+      if (p.y > H + 10) p.y = -10;
+
+      // 绘制
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + p.opacity + ')';
+      ctx.fill();
+
+      // 微弱光晕
+      if (p.size > 1.2) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 3, 0, Math.PI * 2);
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 3);
+        g.addColorStop(0, p.color + (p.opacity * 0.25) + ')');
+        g.addColorStop(1, p.color + '0)');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+    }
+
+    // 粒子之间的连线（可选，增加氛围）
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const a = particles[i], b = particles[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 110) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(120, 100, 220, ${0.08 * (1 - d / 110)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+
+    requestAnimationFrame(drawParticles);
+  }
+
+  drawParticles();
+
+  // ============================================================
+  // 3. 鼠标光晕跟随
+  // ============================================================
+  const glow = document.getElementById('glow');
+
+  document.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+    glow.style.opacity = '1';
+  });
+
+  document.addEventListener('mouseleave', () => {
+    glow.style.opacity = '0';
+    mouse.x = -9999;
+    mouse.y = -9999;
+  });
+
+  // 触屏设备：光晕跟随触摸
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    mouse.x = t.clientX;
+    mouse.y = t.clientY;
+    glow.style.left = t.clientX + 'px';
+    glow.style.top = t.clientY + 'px';
+    glow.style.opacity = '0.8';
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    glow.style.opacity = '0';
+    mouse.x = -9999;
+    mouse.y = -9999;
+  });
+})();
+</script>
+</body>
+</html>
