@@ -355,13 +355,13 @@ section {
   margin-bottom: 16px;
 }
 
-/* Swiper 容器样式 */
+/* About 区域轮播容器：16:9 */
 .about-figure {
   border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--card);
   overflow: hidden;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 16 / 9;   /* 关键：改成 16:9 */
   position: relative;
 }
 
@@ -382,8 +382,8 @@ section {
   height: 100%;
   object-fit: contain;
   display: block;
+  background: var(--bg);
 }
-
 /* 分页器颜色微调 */
 .swiper-pagination-bullet {
   background: var(--muted);
